@@ -1,28 +1,26 @@
-Param([switch]$Headless)
+param(
+    [switch]$Headless,
+    [switch]$BackendOnly,
+    [switch]$FrontendOnly,
+    [switch]$NoBrowser
+)
 
-$WebPort = 10968
-$FleetStartPath = Join-Path $ProjectRoot "scripts\FleetStartMode.ps1"
-if (-not (Test-Path -LiteralPath $FleetStartPath)) {
-    Write-Host "ERROR: Missing vendored launcher helper: $FleetStartPath" -ForegroundColor Red
+# Fleet-standard delegate: the real launcher is web_sota\start.ps1 (central
+# engine + repo fleet-start.config.ps1). The previous root script referenced
+# an undefined $ProjectRoot (helper never loaded) and ran only
+# `uv run -m kick_mcp --http` in the foreground, so the vite frontend never
+# started and every smoke failed with "Frontend: not ready".
+$delegate = Join-Path $PSScriptRoot "web_sota\start.ps1"
+if (-not (Test-Path $delegate)) {
+    Write-Host "ERROR: Missing $delegate" -ForegroundColor Red
     exit 1
 }
-. $FleetStartPath
 
+$args = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $delegate)
+if ($Headless) { $args += '-Headless' }
+if ($BackendOnly) { $args += '-BackendOnly' }
+if ($FrontendOnly) { $args += '-FrontendOnly' }
+if ($NoBrowser) { $args += '-NoBrowser' }
 
-# --- SOTA Headless Standard ---
-if ($Headless -and ($Host.UI.RawUI.WindowTitle -notmatch 'Hidden')) {
-    Start-Process pwsh -ArgumentList '-NoProfile', '-File', $PSCommandPath, '-Headless' -WindowStyle Hidden
-    exit
-}
-
-# Clear zombie port
-Get-NetTCPConnection -LocalPort $WebPort -ErrorAction SilentlyContinue | ForEach-Object {
-    Write-Host "Clearing zombie process on port $WebPort (PID $($_.OwningProcess))" -ForegroundColor Yellow
-    Stop-Process -Id $_.OwningProcess -Force
-}
-
-$env:FASTMCP_LOG_LEVEL = "WARNING"
-Write-Host "Starting kick-mcp on port $WebPort..." -ForegroundColor Cyan
-
-Set-Location $PSScriptRoot
-uv run -m kick_mcp --http --port $WebPort
+& powershell.exe @args
+exit $LASTEXITCODE
