@@ -4,18 +4,18 @@ MCP server wrapping the Kick.com streaming platform API
 
 ## Usage
 
-Add to \claude_desktop_config.json\:
-\\\json
+Add to `claude_desktop_config.json`:
+```json
 {
   "mcpServers": {
     "kick-mcp": {
       "command": "uv",
-      "args": ["run", "--directory", "\D:\Dev\repos", "python", "-m", "kick_mcp"],
-      "env": { "PYTHONPATH": "\D:\Dev\repos/src" }
+      "args": ["run", "--directory", "${__dirname}", "python", "-m", "kick_mcp"],
+      "env": { "PYTHONPATH": "${__dirname}/src" }
     }
   }
 }
-\\\
+```
 
 ## Tools
 
